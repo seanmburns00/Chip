@@ -9,6 +9,9 @@ import nacl
 import os
 import aiohttp
 
+import pyttsx3 # pip install pyttsx3 # pip install pypiwin32
+from gtts import gTTS #pip install gTTS
+
 from discord import FFmpegOpusAudio
 from dotenv import load_dotenv
 
@@ -23,6 +26,47 @@ API_ROOT = "https://api.uberduck.ai"
 
 ffmpeg_exe = r"ffmpeg\bin\ffmpeg.exe"
 
+#gTTS
+async def play_gtts(ctx, text, pace=1):
+    
+    # show bot is typing while tts generates
+    async with ctx.typing():
+        # get TTS 
+        response = gTTS(text, tld='com.au', slow=True)
+        
+        # Save TTS to file
+        file_path = "audio_files/voice_message/message.mp3"
+        response.save(file_path)
+
+        # Play audio file in the voice channel
+        audio_source = discord.FFmpegPCMAudio(file_path)
+        ctx.guild.voice_client.play(audio_source, after=None)
+
+# pyttsx3
+async def play_pyttsx(ctx, text, pace=150):
+    # show bot is typing while tts generates
+    async with ctx.typing():
+        # Initialize the Pyttsx3 engine
+        engine = pyttsx3.init()
+
+        file_path = "pyttsx3.mp3"
+        engine.setProperty('rate', pace)
+        engine.setProperty('volume', 2.0)
+
+        #leave commented out
+        voices = engine.getProperty('voices')
+        #print (voices)
+        engine.setProperty('voice', voices[2].id) # 0 , 1, 2
+
+        engine.save_to_file(text, 'pyttsx3.mp3')
+        engine.runAndWait()
+
+        # Play audio file in the voice channel
+        audio_source = discord.FFmpegPCMAudio(file_path)
+        ctx.guild.voice_client.play(audio_source, after=None)
+
+
+#uberduck
 async def play_tts(ctx, text, pace=1):
 
     # show bot is typing while tts generates

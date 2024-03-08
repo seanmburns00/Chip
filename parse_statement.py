@@ -3,7 +3,7 @@
 
 #imports
 import os
-import openai
+import openai #pip install openai==0.28
 
 from dotenv import load_dotenv
 
@@ -18,7 +18,7 @@ def parse(background, user, length, tone, input, temp=1.0, max_tokens=200, voice
 
     # Send request to openai and get response json
     responseJSON = openai.Completion.create(
-        model="text-davinci-003",
+        model="gpt-3.5-turbo-instruct",
         prompt=background + "Create a " + length + ", " + tone + " and " + voice + " response to " + user + ": Chip, " + input + "\n \n Chip: ",
         temperature=temp,
         max_tokens=max_tokens,

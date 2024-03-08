@@ -10,12 +10,14 @@ import discord
 import os
 import time
 import random
-import whisper
+#import whisper
 
 from discord.ext import commands
 from dotenv import load_dotenv
 from parse_statement import parse
 from tts import play_tts
+from tts import play_gtts
+from tts import play_pyttsx
 
 #cload env file for tokens
 load_dotenv("Tokens.env")
@@ -26,7 +28,7 @@ intents.members=True
 client = commands.Bot(command_prefix=['c+','C+'], case_insensitive=True, intents=intents) # allow case insensitivity for better mobile experience (auto capitalize)
 
 # set openai whisper model for stt
-model = whisper.load_model("base")
+#model = whisper.load_model("base")
 
 #remove the default help command so that we can write out own
 client.remove_command('help')
@@ -159,15 +161,47 @@ async def fart(ctx):
 
     # get audio file dir and ffmpeg.exe dir
     ffmpeg_exe = r"ffmpeg\bin\ffmpeg.exe"
-    fart_dir = r"audio_files\fart_files" 
+    fart_dir = r"audio_files/fart_files" 
 
     # select random gas to leak
-    gas_options = ['1', '2', '3', '4']
+    gas_options = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
     gas = random.choice(gas_options)
+    fart_file = "fart_" + gas + ".wav"
 
     # prepare audio to be played
-    prepared_audio = discord.FFmpegOpusAudio(f"{fart_dir}" + fr"\fart_{gas}" + ".wav", executable=ffmpeg_exe)
-        
+    #prepared_audio = discord.FFmpegOpusAudio(f"{fart_dir}" + fr"/fart_{gas}" + ".wav", executable=ffmpeg_exe)
+    prepared_audio = discord.FFmpegPCMAudio(f"{fart_dir}/{fart_file}")
+    
+    # play audio and send message
+    ctx.guild.voice_client.play(prepared_audio, after=None)
+    await ctx.message.add_reaction('💩')
+    await ctx.send("I farted.")
+
+# play a chosen fart sound in vc
+#! make sure all files are playable
+@client.command()
+async def choose_fart(ctx, *, statement=""):
+
+    # check if user is in voice channel 
+    voice_check = await user_in_voice(ctx)
+    if voice_check == False:
+        return
+    
+    # check if bot is connected to vc
+    await bot_in_voice(ctx)
+
+    # get audio file dir and ffmpeg.exe dir
+    ffmpeg_exe = r"ffmpeg\bin\ffmpeg.exe"
+    fart_dir = r"audio_files/fart_files" 
+
+    # select random gas to leak
+    gas = random.choice(statement)
+    fart_file = "fart_" + gas + ".wav"
+
+    # prepare audio to be played
+    #prepared_audio = discord.FFmpegOpusAudio(f"{fart_dir}" + fr"/fart_{gas}" + ".wav", executable=ffmpeg_exe)
+    prepared_audio = discord.FFmpegPCMAudio(f"{fart_dir}/{fart_file}")
+    
     # play audio and send message
     ctx.guild.voice_client.play(prepared_audio, after=None)
     await ctx.message.add_reaction('💩')
@@ -188,7 +222,9 @@ async def tts(ctx, *, tts_message=""):
 
     if tts_message!="":
         # play tts message
-        await play_tts(ctx, tts_message)
+        #await play_tts(ctx, tts_message)
+        #await play_gtts(ctx, tts_message)
+        await play_pyttsx(ctx, tts_message)
         await ctx.message.add_reaction('✅')
     else:
         await ctx.send("You must add a message after the command.")
@@ -224,8 +260,13 @@ async def vc_chip(ctx, *, statement=""):
         # create openai prompt and get the reply
         reply = await get_response(ctx, statement)
 
+        # get variables
+        speed_options = ['150', '200', '250', '300']
+        speed = random.choice(speed_options)
+
         # play tts and send message
-        await play_tts(ctx, reply)
+        # await play_tts(ctx, reply)
+        await play_pyttsx(ctx, reply, speed)
         await ctx.send(reply)
     else: 
         await ctx.send("You must add a message after the command.")
@@ -244,8 +285,8 @@ async def listen(ctx):
     await bot_in_voice(ctx)
 
     # record users audio and start callback when recording stops
-    ctx.voice_client.start_recording(discord.sinks.WaveSink(), callback, ctx)
-    await ctx.send("listening...")
+    #ctx.voice_client.start_recording(discord.sinks.WaveSink(), callback, ctx)
+    #await ctx.send("listening...")
     
 
 # stops recording
@@ -281,6 +322,25 @@ def removeLastN(S, N):
   
     # Return the string
     return res
+
+#! NEEDS TESTING
+# Function to remove last N characters from string
+def removeFirstN(S, N):
+    
+    # Stores the resultant string
+    res = ''
+      
+    # Traverse the string
+    for i in range(len(S)+N):
+        
+          # Insert current character
+        res += S[i]
+  
+    # Return the string
+    return res
+
+#Function to remove the bots @ from message with chip
+#? DO I NEED THIS?
 
 
 # Check if user is in voice channel
@@ -322,18 +382,49 @@ async def get_response(ctx, statement):
         length_list = ["short", "medium-length", "long", "very long"]
         length=random.choice(length_list)
         user = str(ctx.message.author)
-        user = removeLastN(user, 5) #remove discord tag from user
+        user = removeLastN(user, 2) #remove new tag from user
+        #user = removeLastN(user, 5) #remove discord tag from user
 
         # get reply message from openai / print user statement and openai response
         reply = parse(background, user, length, tone, statement)
         print("\nCreate a " + f"{length}" + ", " + f"{tone}" + " and " + "informal response to " + f"{user}" + ":  Chip, " + f"{statement} \n" + f"\nReply: {reply}\n")
-            
+        
+        #return response
+        return reply
+
+
+# temp repsonse for @, wont see when chip types but will get a reply
+#see if theres a way to track replying and the first message that came with it
+async def get_reply(user, statement): 
+    # get custom openai repsonse params
+        with open(r"txt_files\openai_moods.txt", "r") as file:
+            random_tones=file.read().splitlines()
+            tone=random.choice(random_tones)
+
+        with open("txt_files\openai_background.txt", "r") as file:
+            background=file.read()
+
+        length_list = ["short", "medium-length", "long", "very long"]
+        length=random.choice(length_list)
+        userStr = str(user)
+        userStr = removeLastN(userStr, 2)#remove new discord tag
+        #removeLastN(user, 5) #remove discord tag from user
+
+        #remove @ mention of chip
+        #<@1079923285434839150>
+        #statement = removeFirstN(statement, )
+
+        # get reply message from openai / print user statement and openai response
+        reply = parse(background, userStr, length, tone, statement)
+        print("\nCreate a " + f"{length}" + ", " + f"{tone}" + " and " + "informal response to " + f"{userStr}" + ": " + f"{statement} \n" + f"\nReply: {reply}\n")
+        
         #return response
         return reply
 
 
 #if random user  set user id and author id to random
 # call back, reads .wav file created from user speaking and responds in voice chat
+'''
 async def callback(sink: discord.sinks, ctx):
 
     for user_id, audio in sink.audio_data.items():
@@ -385,7 +476,7 @@ async def callback(sink: discord.sinks, ctx):
                 print("\nCreate a " + f"{length}" + ", " + f"{tone}" + " and " + "informal response to " + f"{user}" + ": " + f"{result} \n" + f"\nReply: {reply}\n")
 
             # play tts
-            await play_tts(ctx, reply)
+            await play_tts(ctx, reply)'''
 
 
 #!------------------------------------------------------------------------------------------------------------
@@ -401,6 +492,8 @@ async def on_ready():
 
 @client.event
 async def on_message(message):
+    channel = message.channel
+    #print(message.reference)
 
     await client.process_commands(message)
     if message.author == client.user:
@@ -409,6 +502,20 @@ async def on_message(message):
     # ping
     if message.content.startswith("ping"):
         await message.channel.send(f"Pong! Latency is {client.latency}")
+
+    #look for mention and respond with the chip command if so
+    if client.user.mention in message.content.split():
+        if message != "":
+            reply = await get_reply(message.author, message.content)
+            await channel.send(reply)
+
+    #! THIS NEEDS WORK, DONT WANNA OVERLOAD AND RESPOND TO EVERY REPLY
+    # look for a user replying to chip and respond back
+    '''
+    if message.reference :
+        if message != "":
+            reply = await get_reply(message.author, message.content)
+            await channel.send(reply)'''
 
 
 #!------------------------------------------------------------------------------------------------------------
