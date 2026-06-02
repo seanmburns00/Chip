@@ -11,8 +11,11 @@ import os
 import time
 import random
 #import whisper
+#import datetime
+from datetime import datetime
 
 from discord.ext import commands
+from discord.ext import tasks
 from dotenv import load_dotenv
 from parse_statement import parse
 from tts import play_tts
@@ -26,6 +29,7 @@ load_dotenv("Tokens.env")
 intents = discord.Intents.all()
 intents.members=True
 client = commands.Bot(command_prefix=['c+','C+'], case_insensitive=True, intents=intents) # allow case insensitivity for better mobile experience (auto capitalize)
+latest_msg_timestamp = datetime.now().strftime("%H") #todo change from utcnow
 
 # set openai whisper model for stt
 #model = whisper.load_model("base")
@@ -42,8 +46,8 @@ client.remove_command('help')
 async def help(ctx):
 
     embed = (discord.Embed(title='**Chip Help Menu**',
-                               description=
-                               '**Commands:** \n' + 
+                            description=
+                            '**Commands:** \n' + 
                                     '```   1. help: Bring up this menu \n' +
                                     '   2. helpme: Bring up legacy help menu \n' +
                                     '   3. about: Bring up Chip\'s about me \n' +
@@ -62,11 +66,11 @@ async def help(ctx):
                                     '   3. c+tts You Rock! Cancel that. \n' +
                                     '   4. c+listen -> *you speak* -> c+stop \n' +
                                     '   5. c+fart```',
-                               color=discord.Color.yellow())
-                 .add_field(name='**Command Prefix**', value='c+')
-                 .add_field(name='**Credits**', value='Sean (Buffaloninja#2047)')
-                 .add_field(name='**Website**', value='[Click](https://seanburnsportfolio.com/)')
-                 .add_field(name='**GitHub**', value='[Click](https://github.com/seanmburns00/Chip)'))
+                            color=discord.Color.yellow())
+                .add_field(name='**Command Prefix**', value='c+')
+                .add_field(name='**Credits**', value='Sean (Buffaloninja#2047)')
+                .add_field(name='**Website**', value='[Click](https://seanburnsportfolio.com/)')
+                .add_field(name='**GitHub**', value='[Click](https://github.com/seanmburns00/Chip)'))
     
     await ctx.send(embed=embed) 
 
@@ -88,14 +92,14 @@ async def about(ctx):
     file = discord.File(f"images/chip.jpg", filename=f"image.jpg")
 
     embed = (discord.Embed(title='**About Chip**',
-                               description='```Chip is an imaginary friend bot. Is your discord dying, no one on anymore? Don\'t worry Chip is here. Chip is a discord chat bot with ' +
+                                description='```Chip is an imaginary friend bot. Is your discord dying, no one on anymore? Don\'t worry Chip is here. Chip is a discord chat bot with ' +
                                 'voice and text functionality. By using openai Chip is able to have a customizable personality in which is used to create a text response ' +
                                 'to you. Uberduck allows this response to then be turned into a .wav audio file by using their text-to-speech. This file is then played ' +
                                 'in a voice chat. Lastly, by using openai\'s whisper api Chip is able to listen to what you are saying in a voice chat and respond back to you. ```',
-                               color=discord.Color.yellow())
-                 .add_field(name='**Credits**', value='Sean (Buffaloninja#2047)')
-                 .add_field(name='**Website**', value='[Click](https://seanburnsportfolio.com/)')
-                 .add_field(name='**GitHub**', value='[Click](https://github.com/seanmburns00/Chip)'))
+                                color=discord.Color.yellow())
+                .add_field(name='**Credits**', value='Sean (Buffaloninja#2047)')
+                .add_field(name='**Website**', value='[Click](https://seanburnsportfolio.com/)')
+                .add_field(name='**GitHub**', value='[Click](https://github.com/seanmburns00/Chip)'))
     
     embed.set_image(url="attachment://image.jpg")
     
@@ -164,7 +168,7 @@ async def fart(ctx):
     fart_dir = r"audio_files/fart_files" 
 
     # select random gas to leak
-    gas_options = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
+    gas_options = ['1', '2', '3', '4', '5', '6', '8', '9', '10', '11', '12'] #! NEED TO RE-ADD 7
     gas = random.choice(gas_options)
     fart_file = "fart_" + gas + ".wav"
 
@@ -313,13 +317,12 @@ def removeLastN(S, N):
     
     # Stores the resultant string
     res = ''
-      
+
     # Traverse the string
     for i in range(len(S)-N):
-        
-          # Insert current character
+        # Insert current character
         res += S[i]
-  
+
     # Return the string
     return res
 
@@ -327,17 +330,11 @@ def removeLastN(S, N):
 # Function to remove last N characters from string
 def removeFirstN(S, N):
     
-    # Stores the resultant string
-    res = ''
-      
-    # Traverse the string
-    for i in range(len(S)+N):
-        
-          # Insert current character
-        res += S[i]
-  
-    # Return the string
-    return res
+    #reverse the string
+    ret_string = removeLastN(S[::-1], N)
+
+    #reverse string back and return
+    return ret_string[::-1]
 
 #Function to remove the bots @ from message with chip
 #? DO I NEED THIS?
@@ -372,17 +369,17 @@ async def get_response(ctx, statement):
     # show bot is typing while response generates
     async with ctx.typing():
         # get custom openai repsonse params
-        with open(r"txt_files\openai_moods.txt", "r") as file:
+        with open("txt_files\openai_moods.txt", "r") as file:
             random_tones=file.read().splitlines()
             tone=random.choice(random_tones)
 
-        with open("txt_files\openai_background.txt", "r") as file:
+        with open("txt_files\deepseek_background.txt", "r") as file:
             background=file.read()
 
-        length_list = ["short", "medium-length", "long", "very long"]
+        length_list = ["short", "medium-length"] #long, very long
         length=random.choice(length_list)
         user = str(ctx.message.author)
-        user = removeLastN(user, 2) #remove new tag from user
+        #user = removeLastN(user, 2) #remove new tag from user
         #user = removeLastN(user, 5) #remove discord tag from user
 
         # get reply message from openai / print user statement and openai response
@@ -401,22 +398,23 @@ async def get_reply(user, statement):
             random_tones=file.read().splitlines()
             tone=random.choice(random_tones)
 
-        with open("txt_files\openai_background.txt", "r") as file:
+        with open("txt_files\deepseek_background.txt", "r") as file:
             background=file.read()
 
-        length_list = ["short", "medium-length", "long", "very long"]
+        length_list = ["short", "medium-length"] #long, very long
         length=random.choice(length_list)
         userStr = str(user)
-        userStr = removeLastN(userStr, 2)#remove new discord tag
+        #userStr = removeLastN(userStr, 2)#remove new discord tag
         #removeLastN(user, 5) #remove discord tag from user
 
         #remove @ mention of chip
         #<@1079923285434839150>
-        #statement = removeFirstN(statement, )
+        if '<@1079923285434839150>' in statement:
+            statement = removeFirstN(statement, 22)
 
         # get reply message from openai / print user statement and openai response
         reply = parse(background, userStr, length, tone, statement)
-        print("\nCreate a " + f"{length}" + ", " + f"{tone}" + " and " + "informal response to " + f"{userStr}" + ": " + f"{statement} \n" + f"\nReply: {reply}\n")
+        print("\nCreate a " + f"{length}" + ", " + f"{tone}" + " and " + "informal response to " + f"{userStr}" + ": Chip, " + f"{statement} \n" + f"\nReply: {reply}\n")
         
         #return response
         return reply
@@ -486,14 +484,36 @@ async def callback(sink: discord.sinks, ctx):
 # Base Events
 @client.event
 async def on_ready():
-
     print(f"We have logged in as {client.user}")
+    dead_server_timer.start()
+
+# Send discord dead gif every 6 hours
+@tasks.loop(hours=1.0)
+async def dead_server_timer():
+    if (int(datetime.utcnow().strftime("%H")) - 6) == int(latest_msg_timestamp):
+        dead_server_message()
+
+async def dead_server_message():
+    dead_gifs = ['https://tenor.com/view/dead-server-meme-server-dead-dead-server-xd-discord-dead-server-gif-25788788', 
+                'https://tenor.com/view/chat-is-dead-chat-dead-dear-diary-today-chat-is-dead-today-chat-is-dead-dead-chat-gif-24222927',
+                'https://tenor.com/view/dead-server-meme-dead-server-discord-server-squidward-gif-26005795',
+                'https://tenor.com/view/dead-chat-dead-chat-skeleton-gif-25954239',
+                'https://tenor.com/view/dead-server-xd-dead-server-dead-server-xd-gif-22188084',
+                'https://tenor.com/view/dead-server-xd-dead-chat-xd-meme-gif-22714174']
+    gif = random.choice(dead_gifs)
+
+    channel = client.get_channel(586400456197013514) 
+    await channel.send(gif)
 
 
 @client.event
 async def on_message(message):
     channel = message.channel
+    #print(message.channel.id)
     #print(message.reference)
+
+    #record message timestamp
+    latest_msg_timestamp = datetime.utcnow().strftime("%H")
 
     await client.process_commands(message)
     if message.author == client.user:
@@ -504,10 +524,23 @@ async def on_message(message):
         await message.channel.send(f"Pong! Latency is {client.latency}")
 
     #look for mention and respond with the chip command if so
-    if client.user.mention in message.content.split():
-        if message != "":
-            reply = await get_reply(message.author, message.content)
-            await channel.send(reply)
+    #if client.user.mention in message.content.split():
+    #    if message != "":
+    #        reply = await get_reply(message.author, message.content)
+    #        await channel.send(reply)
+    #elif 'chip' in message.content.lower() and 'c+chip' not in message.content.lower() and 'c+vc_chip' not in message.content.lower():
+    #    #reply if someone mentions the name chip
+    #    reply = await get_reply(message.author, message.content)
+    #    await channel.send(reply)
+    #else:
+    #    # 1/50 chance to randomly respond to a message
+    #    reply_chance = ['t', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f', 'f']
+    #    does_chip_respond = random.choice(reply_chance)
+    #    if does_chip_respond == 't':
+    #        reply = await get_reply(message.author, message.content)
+    #        await channel.send(reply)
+    #    else:
+    #        print('you have been spared by chip')
 
     #! THIS NEEDS WORK, DONT WANNA OVERLOAD AND RESPOND TO EVERY REPLY
     # look for a user replying to chip and respond back
